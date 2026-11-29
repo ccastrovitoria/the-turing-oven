@@ -1,6 +1,7 @@
 package com.turingoven.Adaptadores.Apresentacao;
 
 import java.util.List;
+import java.time.LocalDate;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -13,10 +14,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
 import com.turingoven.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PagamentoPresenter;
+import com.turingoven.Adaptadores.Apresentacao.Presenters.PedidoEntreguePresenter;
+import com.turingoven.Aplicacao.ListarPedidosEntreguesUC;
+import com.turingoven.Aplicacao.Responses.PedidosEntreguesResponse;
 import com.turingoven.Aplicacao.PagarPedidoUC;
 import com.turingoven.Aplicacao.CancelarPedidoUC;
 import com.turingoven.Aplicacao.SolicitarStatusPedidoUC;
@@ -37,20 +43,25 @@ public class PedidoController {
     private final SolicitarStatusPedidoUC solicitarStatusPedidoUC;
     private final CancelarPedidoUC cancelarPedidoUC;
     private final PagarPedidoUC pagarPedidoUC;
+    private final ListarPedidosEntreguesUC listarPedidosEntreguesUC;
 
     /* UC7: Adicionados o SolicitarStatusPedidoUC e o endpoint GET /pedido/{numero}/status
     UC8: Adicionados o CancelarPedidoUC, o endpoint PUT /pedido/{numero}/cancelar e o tratamento de IllegalStateException
     UC9: Adicionados o PagarPedidoUC e o endpoint PUT /pedido/{numero}/pagar
+    UC10: Adicionados o ListarPedidosEntreguesUC e o endpoint GET /pedido/entregues
 
     PedidoController(SubmeterPedidoUC submeterPedidoUC) → substituido → 
-    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC) */
+    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC, 
+    PagarPedidoUC pagarPedidoUC, ListarPedidosEntreguesUC listarPedidosEntreguesUC) */
 
     public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC,
-            CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC) {
+            CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC,
+            ListarPedidosEntreguesUC listarPedidosEntreguesUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.solicitarStatusPedidoUC = solicitarStatusPedidoUC;
         this.cancelarPedidoUC = cancelarPedidoUC;
         this.pagarPedidoUC = pagarPedidoUC;
+        this.listarPedidosEntreguesUC = listarPedidosEntreguesUC;
     }
 
     /* @PostMapping indica que, quando alguém fizer uma requisição POST para /pedido, este método será executado
@@ -92,6 +103,28 @@ public class PedidoController {
         StatusPedidoResponse response = pagarPedidoUC.run(numero);
         String mensagem = "Pagamento confirmado, o pedido número " + response.numero() + " foi enviado para a cozinha";
         return new PagamentoPresenter(response.numero(), response.status().name(), mensagem);
+    }
+
+    /* @GetMapping("/entregues") indica que, quando alguém fizer uma requisição GET para 
+    /pedido/entregues?cpf=...&inicio=AAAA-MM-DD&fim=AAAA-MM-DD, este método será executado 
+    (o cpf é temporário até a autenticação da UC12) */
+
+    @GetMapping("/entregues")
+    @CrossOrigin("*")
+    public List<PedidoEntreguePresenter> listarEntregues(
+            @RequestParam("cpf") String cpf,
+            @RequestParam("inicio") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio, // Converte "2026-11-29" em data
+            @RequestParam("fim") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
+        PedidosEntreguesResponse response = listarPedidosEntreguesUC.run(cpf, inicio, fim);
+        return response.pedidos().stream()
+            .map(pedido -> new PedidoEntreguePresenter(
+                pedido.getId(),
+                pedido.getEnderecoEntrega(),
+                pedido.getDataHoraCriacao(),
+                pedido.getDataHoraPagamento(),
+                pedido.getValorCobrado()
+            )) // Transforma cada Pedido em um PedidoEntreguePresenter
+            .toList();
     }
 
     // Transforma o resultado do caso de uso no formato que será devolvido em JSON
