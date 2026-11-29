@@ -73,6 +73,15 @@ public class PedidoService {
         return semEstoque; // Lista vazia, pedido aprovado
     }
 
+     // UC7: Busca um pedido salvo pelo número e gera erro se ele não existir
+    public Pedido recuperaPedido(long numero) {
+        Pedido pedido = pedidosRepository.recuperaPorId(numero);
+        if (pedido == null) {
+            throw new IllegalArgumentException("Pedido não encontrado: " + numero);
+        }
+        return pedido;
+    }
+
     // Busca o cliente pelo CPF e gera erro se ele não estiver cadastrado
     private Cliente recuperaCliente(String cpf) {
         Cliente cliente = clientesRepository.recuperaPorCpf(cpf);
