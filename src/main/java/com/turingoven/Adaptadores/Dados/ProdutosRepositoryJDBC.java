@@ -76,5 +76,26 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
             id // Substitui o ? pelo ID do produto
         );
     }
+
+    // Altera no banco o produto informado para disponível
+    @Override
+    public void marcaDisponivel(long id) {
+        jdbcTemplate.update(
+            "UPDATE produtos SET disponivel = true WHERE id = ?",
+            id
+        );
+    }
+
+    // Busca os IDs dos produtos indisponíveis e monta cada produto completo com recuperaProdutoPorid
+    @Override
+    public List<Produto> recuperaIndisponiveis() {
+        List<Long> ids = jdbcTemplate.queryForList(
+            "SELECT id FROM produtos WHERE disponivel = false",
+            Long.class // Cada linha vira um número (o ID do produto)
+        );
+        return ids.stream()
+            .map(id -> recuperaProdutoPorid(id))
+            .toList();
+    }
     
 }
