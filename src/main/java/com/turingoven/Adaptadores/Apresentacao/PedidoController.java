@@ -10,23 +10,34 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
 import com.turingoven.Aplicacao.SubmeterPedidoUC;
 import com.turingoven.Aplicacao.Requests.SubmeterPedidoRequest;
 import com.turingoven.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.turingoven.Dominio.Entidades.Pedido;
+import com.turingoven.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
+import com.turingoven.Aplicacao.SolicitarStatusPedidoUC;
+import com.turingoven.Aplicacao.Responses.StatusPedidoResponse;
 
-/* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado 
-(UC7, UC8 e UC9 vão adicionar novos endpoints aqui) */
+/* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado */
 
 @RestController
 @RequestMapping("/pedido")
 public class PedidoController {
     private final SubmeterPedidoUC submeterPedidoUC;
+    private final SolicitarStatusPedidoUC solicitarStatusPedidoUC;
 
-    public PedidoController(SubmeterPedidoUC submeterPedidoUC) {
+    /* UC7: Adicionados o SolicitarStatusPedidoUC e o endpoint GET /pedido/{numero}/status
+
+    PedidoController(SubmeterPedidoUC submeterPedidoUC) → substituido → 
+    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC) */
+
+    public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
+        this.solicitarStatusPedidoUC = solicitarStatusPedidoUC;
     }
 
     /* @PostMapping indica que, quando alguém fizer uma requisição POST para /pedido, este método será executado
@@ -37,6 +48,16 @@ public class PedidoController {
     public PedidoPresenter submeterPedido(@RequestBody SubmeterPedidoRequest request) { // @RequestBody transforma o JSON recebido em um SubmeterPedidoRequest
         SubmeterPedidoResponse response = submeterPedidoUC.run(request);
         return montaPresenter(response);
+    }
+
+    /* @GetMapping("/{numero}/status") indica que, quando alguém fizer uma requisição GET para 
+    /pedido/{numero}/status, este método será executado */
+
+    @GetMapping("/{numero}/status")
+    @CrossOrigin("*")
+    public StatusPedidoPresenter solicitarStatus(@PathVariable("numero") long numero) { // PathVariable pega o número informado na URL
+        StatusPedidoResponse response = solicitarStatusPedidoUC.run(numero);
+        return new StatusPedidoPresenter(response.numero(), response.status().name());
     }
 
     // Transforma o resultado do caso de uso no formato que será devolvido em JSON

@@ -2,6 +2,8 @@ package com.turingoven.Adaptadores.Dados;
 
 import java.sql.PreparedStatement;
 import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +13,9 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.turingoven.Dominio.Dados.ClientesRepository;
 import com.turingoven.Dominio.Dados.PedidosRepository;
+import com.turingoven.Dominio.Dados.ProdutosRepository;
 import com.turingoven.Dominio.Entidades.ItemPedido;
 import com.turingoven.Dominio.Entidades.Pedido;
 
@@ -21,10 +25,21 @@ guardando os pedidos na tabela pedidos e seus itens na tabela itensPedido */
 @Component // Indica que esta classe é um componente gerenciado pelo Spring
 public class PedidosRepositoryJDBC implements PedidosRepository {
     private JdbcTemplate jdbcTemplate;
+    private ClientesRepository clientesRepository;
+    private ProdutosRepository produtosRepository;
 
-    @Autowired // Indica qual construtor o Spring deve usar para injetar as dependências
-    public PedidosRepositoryJDBC(JdbcTemplate jdbcTemplate) {
+    /* UC7: Adicionados recuperaPorId e os métodos auxiliares recuperaItens e converteData, e o construtor 
+    passou a receber ClientesRepository e ProdutosRepository para montar o pedido com cliente e produtos
+
+    PedidosRepositoryJDBC(JdbcTemplate jdbcTemplate) → substituido → 
+    PedidosRepositoryJDBC(JdbcTemplate jdbcTemplate, ClientesRepository clientesRepository, ProdutosRepository produtosRepository) */
+
+    @Autowired // O Spring cria esta classe usando este construtor e entrega as dependências prontas
+    public PedidosRepositoryJDBC(JdbcTemplate jdbcTemplate, ClientesRepository clientesRepository,
+            ProdutosRepository produtosRepository) {
         this.jdbcTemplate = jdbcTemplate;
+        this.clientesRepository = clientesRepository;
+        this.produtosRepository = produtosRepository;
     }
 
     /* Guarda primeiro o pedido para o banco gerar o número dele, depois guarda cada item usando esse 
@@ -65,5 +80,48 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
 
         pedido.setId(idPedido); // Informa ao pedido o número gerado pelo banco
         return pedido;
+    }
+
+    // Busca a linha do pedido e monta o objeto Pedido, buscando também o cliente e os itens
+    @Override
+    public Pedido recuperaPorId(long id) {
+        String sql = "SELECT id, cliente_cpf, endereco_entrega, status, data_hora_criacao, data_hora_pagamento, " +
+                    "valor, desconto, impostos, valor_cobrado FROM pedidos WHERE id = ?";
+        List<Pedido> pedidos = this.jdbcTemplate.query(
+            sql,
+            ps -> ps.setLong(1, id), // Substitui o ? pelo número do pedido
+            (rs, rowNum) -> new Pedido(
+                rs.getLong("id"),
+                clientesRepository.recuperaPorCpf(rs.getString("cliente_cpf")), // Busca o cliente pelo CPF guardado
+                rs.getString("endereco_entrega"),
+                converteData(rs.getTimestamp("data_hora_criacao")),
+                converteData(rs.getTimestamp("data_hora_pagamento")),
+                recuperaItens(rs.getLong("id")),
+                Pedido.Status.valueOf(rs.getString("status")), // Converte o texto "APROVADO" de volta para o enum
+                rs.getDouble("valor"),
+                rs.getDouble("impostos"),
+                rs.getDouble("desconto"),
+                rs.getDouble("valor_cobrado")
+            )
+        );
+        return pedidos.isEmpty() ? null : pedidos.getFirst(); // Retorna null se não existir pedido com esse número
+    }
+
+    // Busca os itens do pedido e monta cada ItemPedido com o produto completo
+    private List<ItemPedido> recuperaItens(long idPedido) {
+        String sql = "SELECT produto_id, quantidade FROM itensPedido WHERE pedido_id = ?";
+        return this.jdbcTemplate.query(
+            sql,
+            ps -> ps.setLong(1, idPedido),
+            (rs, rowNum) -> new ItemPedido(
+                produtosRepository.recuperaProdutoPorid(rs.getLong("produto_id")),
+                rs.getInt("quantidade")
+            )
+        );
+    }
+
+    // Converte a data do banco para o formato do Java (o pagamento fica vazio até a UC9)
+    private LocalDateTime converteData(Timestamp dataBanco) {
+        return dataBanco == null ? null : dataBanco.toLocalDateTime();
     }
 }
