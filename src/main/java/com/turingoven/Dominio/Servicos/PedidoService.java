@@ -1,5 +1,6 @@
 package com.turingoven.Dominio.Servicos;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -131,6 +132,21 @@ public class PedidoService {
         pedidosRepository.atualizaStatus(numero, Pedido.Status.PAGO);
         cozinhaService.chegadaDePedido(pedido); // A partir daqui a cozinha e a entrega mudam o status sozinhas
         return pedido;
+    }
+
+    /* UC10: Lista os pedidos do cliente entregues entre as duas datas, incluindo o dia inteiro das duas pontas
+    (do início do dia inicial até o início do dia seguinte ao final) */
+
+    public List<Pedido> listaEntregues(String cpfCliente, LocalDate inicio, LocalDate fim) {
+        recuperaCliente(cpfCliente); // Gera erro se o cliente não existir
+        if (inicio.isAfter(fim)) {
+            throw new IllegalArgumentException("A data inicial precisa ser anterior ou igual à data final");
+        }
+        return pedidosRepository.recuperaEntreguesEntre(
+            cpfCliente,
+            inicio.atStartOfDay(), // 2026-11-29 → 2026-11-29 00:00
+            fim.plusDays(1).atStartOfDay() // 2026-11-29 → 2026-11-30 00:00 (o dia 29 inteiro fica incluído)
+        );
     }
 
     // Busca o cliente pelo CPF e gera erro se ele não estiver cadastrado

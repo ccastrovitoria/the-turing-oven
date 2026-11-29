@@ -130,6 +130,28 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         );
     }
 
+        /* UC10: Busca no histórico os pedidos do cliente que mudaram para ENTREGUE dentro do período e monta 
+    cada pedido completo com recuperaPorId */
+
+    @Override
+    public List<Pedido> recuperaEntreguesEntre(String cpfCliente, LocalDateTime inicio, LocalDateTime fim) {
+        String sql = "SELECT p.id FROM pedidos p " +
+                    "JOIN historicoStatus h ON h.pedido_id = p.id " + // Junta cada pedido com o seu histórico
+                    "WHERE p.cliente_cpf = ? AND h.status = 'ENTREGUE' " +
+                    "AND h.data_hora >= ? AND h.data_hora < ? " +
+                    "ORDER BY h.data_hora";
+        List<Long> ids = jdbcTemplate.queryForList(
+            sql,
+            Long.class, // Cada linha vira um número (o ID do pedido)
+            cpfCliente,
+            Timestamp.valueOf(inicio),
+            Timestamp.valueOf(fim)
+        );
+        return ids.stream()
+            .map(id -> recuperaPorId(id))
+            .toList();
+    }
+
     // Busca os itens do pedido e monta cada ItemPedido com o produto completo
     private List<ItemPedido> recuperaItens(long idPedido) {
         String sql = "SELECT produto_id, quantidade FROM itensPedido WHERE pedido_id = ?";

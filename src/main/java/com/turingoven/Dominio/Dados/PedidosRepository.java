@@ -2,6 +2,7 @@ package com.turingoven.Dominio.Dados;
 
 import com.turingoven.Dominio.Entidades.Pedido;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /* UC6: NEW — Toda classe que implementar PedidosRepository precisa oferecer as operações abaixo, 
 usadas para guardar e consultar os pedidos */
@@ -19,4 +20,7 @@ public interface PedidosRepository {
 
      // UC9: Grava a data e hora em que o pedido foi pago
     void registraPagamento(long id, LocalDateTime dataHoraPagamento);
+
+    // UC10: Retorna os pedidos do cliente que ficaram ENTREGUE entre as duas datas e horas informadas
+    List<Pedido> recuperaEntreguesEntre(String cpfCliente, LocalDateTime inicio, LocalDateTime fim);
 }
