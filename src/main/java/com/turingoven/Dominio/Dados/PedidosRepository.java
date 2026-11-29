@@ -1,6 +1,7 @@
 package com.turingoven.Dominio.Dados;
 
 import com.turingoven.Dominio.Entidades.Pedido;
+import java.time.LocalDateTime;
 
 /* UC6: NEW — Toda classe que implementar PedidosRepository precisa oferecer as operações abaixo, 
 usadas para guardar e consultar os pedidos */
@@ -15,4 +16,7 @@ public interface PedidosRepository {
 
     // UC8: Altera no banco o status do pedido informado
     void atualizaStatus(long id, Pedido.Status status);
+
+     // UC9: Grava a data e hora em que o pedido foi pago
+    void registraPagamento(long id, LocalDateTime dataHoraPagamento);
 }

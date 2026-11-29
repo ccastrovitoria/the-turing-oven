@@ -27,15 +27,25 @@ public class PedidoService {
     private PedidosRepository pedidosRepository;
     private EstoqueService estoqueService;
     private ImpostoService impostoService;
+    private IPagamentoService pagamentoService;
+    private ICozinhaService cozinhaService;
+
+    /* UC9: Adicionados o pagamentoService e o cozinhaService no construtor e o método pagaPedido
+
+    PedidoService(..., EstoqueService estoqueService, ImpostoService impostoService) → substituido → 
+    PedidoService(..., EstoqueService estoqueService, ImpostoService impostoService, IPagamentoService pagamentoService, ICozinhaService cozinhaService) */
 
     @Autowired
     public PedidoService(ClientesRepository clientesRepository, ProdutosRepository produtosRepository,
-            PedidosRepository pedidosRepository, EstoqueService estoqueService, ImpostoService impostoService) {
+            PedidosRepository pedidosRepository, EstoqueService estoqueService, ImpostoService impostoService,
+            IPagamentoService pagamentoService, ICozinhaService cozinhaService) {
         this.clientesRepository = clientesRepository;
         this.produtosRepository = produtosRepository;
         this.pedidosRepository = pedidosRepository;
         this.estoqueService = estoqueService;
         this.impostoService = impostoService;
+        this.pagamentoService = pagamentoService;
+        this.cozinhaService = cozinhaService;
     }
 
     /* Monta um pedido com status NOVO a partir do CPF do cliente, do endereço de entrega e da quantidade 
@@ -98,6 +108,28 @@ public class PedidoService {
         estoqueService.devolveEstoque(pedido.getItens());
         pedido.setStatus(Pedido.Status.CANCELADO);
         pedidosRepository.atualizaStatus(numero, Pedido.Status.CANCELADO);
+        return pedido;
+    }
+
+    /* Paga um pedido aprovado: confirma o pagamento, registra a data e hora, muda o status para PAGO e envia 
+    o pedido para a fila da cozinha (a partir daqui ele não pode mais ser cancelado) */
+
+    public Pedido pagaPedido(long numero) {
+        Pedido pedido = recuperaPedido(numero);
+
+        if (pedido.getStatus() != Pedido.Status.APROVADO) {
+            throw new IllegalStateException(
+                "Só é possível pagar pedidos aprovados, o pedido " + numero + " está " + pedido.getStatus()
+            );
+        }
+        if (!pagamentoService.efetuaPagamento(pedido)) {
+            throw new IllegalStateException("Pagamento recusado para o pedido " + numero);
+        }
+
+        pedidosRepository.registraPagamento(numero, LocalDateTime.now());
+        pedido.setStatus(Pedido.Status.PAGO);
+        pedidosRepository.atualizaStatus(numero, Pedido.Status.PAGO);
+        cozinhaService.chegadaDePedido(pedido); // A partir daqui a cozinha e a entrega mudam o status sozinhas
         return pedido;
     }
 

@@ -79,6 +79,7 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         }
 
         pedido.setId(idPedido); // Informa ao pedido o número gerado pelo banco
+        registraHistorico(idPedido, pedido.getStatus()); // UC9: Registra o primeiro status do pedido no histórico
         return pedido;
     }
 
@@ -107,12 +108,24 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         return pedidos.isEmpty() ? null : pedidos.getFirst(); // Retorna null se não existir pedido com esse número
     }
 
-    // UC8: Grava o novo status do pedido no banco
+    /* UC8: Grava o novo status do pedido no banco
+       UC9: Também registra a mudança no histórico de status, com a data e hora */
     @Override
     public void atualizaStatus(long id, Pedido.Status status) {
         jdbcTemplate.update(
             "UPDATE pedidos SET status = ? WHERE id = ?",
             status.name(), // Grava o status como texto, por exemplo "CANCELADO"
+            id
+        );
+        registraHistorico(id, status);
+    }
+
+    // Grava a data e hora do pagamento no pedido
+    @Override
+    public void registraPagamento(long id, LocalDateTime dataHoraPagamento) {
+        jdbcTemplate.update(
+            "UPDATE pedidos SET data_hora_pagamento = ? WHERE id = ?",
+            Timestamp.valueOf(dataHoraPagamento), // Converte a data do Java para o formato do banco
             id
         );
     }
@@ -133,5 +146,15 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
     // Converte a data do banco para o formato do Java (o pagamento fica vazio até a UC9)
     private LocalDateTime converteData(Timestamp dataBanco) {
         return dataBanco == null ? null : dataBanco.toLocalDateTime();
+    }
+
+    // UC9: Registra no histórico o status do pedido com a data e hora atual
+    private void registraHistorico(long idPedido, Pedido.Status status) {
+        jdbcTemplate.update(
+            "INSERT INTO historicoStatus (pedido_id, status, data_hora) VALUES (?, ?, ?)",
+            idPedido,
+            status.name(),
+            Timestamp.valueOf(LocalDateTime.now())
+        );
     }
 }
