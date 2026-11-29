@@ -5,39 +5,46 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
+import com.turingoven.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
+import com.turingoven.Aplicacao.CancelarPedidoUC;
+import com.turingoven.Aplicacao.SolicitarStatusPedidoUC;
 import com.turingoven.Aplicacao.SubmeterPedidoUC;
 import com.turingoven.Aplicacao.Requests.SubmeterPedidoRequest;
+import com.turingoven.Aplicacao.Responses.StatusPedidoResponse;
 import com.turingoven.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.turingoven.Dominio.Entidades.Pedido;
-import com.turingoven.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
-import com.turingoven.Aplicacao.SolicitarStatusPedidoUC;
-import com.turingoven.Aplicacao.Responses.StatusPedidoResponse;
 
-/* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado */
+/* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado 
+(UC7, UC8 e UC9 vão adicionar novos endpoints aqui) */
 
 @RestController
 @RequestMapping("/pedido")
 public class PedidoController {
     private final SubmeterPedidoUC submeterPedidoUC;
     private final SolicitarStatusPedidoUC solicitarStatusPedidoUC;
+    private final CancelarPedidoUC cancelarPedidoUC;
 
     /* UC7: Adicionados o SolicitarStatusPedidoUC e o endpoint GET /pedido/{numero}/status
+    UC8: Adicionados o CancelarPedidoUC, o endpoint PUT /pedido/{numero}/cancelar e o tratamento de IllegalStateException
 
     PedidoController(SubmeterPedidoUC submeterPedidoUC) → substituido → 
-    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC) */
+    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC) */
 
-    public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC) {
+    public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC,
+            CancelarPedidoUC cancelarPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.solicitarStatusPedidoUC = solicitarStatusPedidoUC;
+        this.cancelarPedidoUC = cancelarPedidoUC;
     }
 
     /* @PostMapping indica que, quando alguém fizer uma requisição POST para /pedido, este método será executado
@@ -57,6 +64,16 @@ public class PedidoController {
     @CrossOrigin("*")
     public StatusPedidoPresenter solicitarStatus(@PathVariable("numero") long numero) { // PathVariable pega o número informado na URL
         StatusPedidoResponse response = solicitarStatusPedidoUC.run(numero);
+        return new StatusPedidoPresenter(response.numero(), response.status().name());
+    }
+
+    /* @PutMapping("/{numero}/cancelar") indica que, quando alguém fizer uma requisição PUT para 
+    /pedido/{numero}/cancelar, este método será executado (PUT porque altera o status de um pedido que já existe) */
+
+    @PutMapping("/{numero}/cancelar")
+    @CrossOrigin("*")
+    public StatusPedidoPresenter cancelarPedido(@PathVariable("numero") long numero) {
+        StatusPedidoResponse response = cancelarPedidoUC.run(numero);
         return new StatusPedidoPresenter(response.numero(), response.status().name());
     }
 
@@ -80,12 +97,13 @@ public class PedidoController {
         );
     }
 
-    /* Quando o PedidoService gera um IllegalArgumentException (cliente ou produto não encontrado, quantidade 
-    inválida), devolve o erro 400 com a mensagem, em vez de um erro genérico 500 */
+    /* Quando o PedidoService gera um IllegalArgumentException (cliente, produto ou pedido não encontrado, 
+    quantidade inválida) ou um IllegalStateException (pedido que não pode ser cancelado), devolve o erro 400 
+    com a mensagem, em vez de um erro genérico 500 */
 
-    @ExceptionHandler(IllegalArgumentException.class)
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public String trataErroDoPedido(IllegalArgumentException erro) {
+    public String trataErroDoPedido(RuntimeException erro) {
         return erro.getMessage();
     }
 }

@@ -12,7 +12,8 @@ public class Pedido {
         PREPARACAO,
         PRONTO,
         TRANSPORTE,
-        ENTREGUE
+        ENTREGUE,
+        CANCELADO // UC8: Pedido aprovado que o cliente cancelou antes de pagar
     }
     private long id;
     private Cliente cliente;

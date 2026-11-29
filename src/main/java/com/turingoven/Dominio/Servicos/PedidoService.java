@@ -82,6 +82,25 @@ public class PedidoService {
         return pedido;
     }
 
+    /* UC8: Cancela um pedido aprovado e ainda não pago, devolvendo os ingredientes ao estoque
+    Pedidos com qualquer outro status não podem ser cancelados */
+
+    @Transactional // A devolução do estoque e a mudança de status acontecem juntas ou nenhuma acontece
+    public Pedido cancelaPedido(long numero) {
+        Pedido pedido = recuperaPedido(numero);
+
+        if (pedido.getStatus() != Pedido.Status.APROVADO) {
+            throw new IllegalStateException(
+                "Só é possível cancelar pedidos aprovados e não pagos, o pedido " + numero + " está " + pedido.getStatus()
+            );
+        }
+
+        estoqueService.devolveEstoque(pedido.getItens());
+        pedido.setStatus(Pedido.Status.CANCELADO);
+        pedidosRepository.atualizaStatus(numero, Pedido.Status.CANCELADO);
+        return pedido;
+    }
+
     // Busca o cliente pelo CPF e gera erro se ele não estiver cadastrado
     private Cliente recuperaCliente(String cpf) {
         Cliente cliente = clientesRepository.recuperaPorCpf(cpf);

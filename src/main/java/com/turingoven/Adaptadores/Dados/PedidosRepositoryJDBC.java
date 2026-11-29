@@ -107,6 +107,16 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         return pedidos.isEmpty() ? null : pedidos.getFirst(); // Retorna null se não existir pedido com esse número
     }
 
+    // UC8: Grava o novo status do pedido no banco
+    @Override
+    public void atualizaStatus(long id, Pedido.Status status) {
+        jdbcTemplate.update(
+            "UPDATE pedidos SET status = ? WHERE id = ?",
+            status.name(), // Grava o status como texto, por exemplo "CANCELADO"
+            id
+        );
+    }
+
     // Busca os itens do pedido e monta cada ItemPedido com o produto completo
     private List<ItemPedido> recuperaItens(long idPedido) {
         String sql = "SELECT produto_id, quantidade FROM itensPedido WHERE pedido_id = ?";
