@@ -26,10 +26,10 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
     @Override
     public List<Produto> recuperaProdutosCardapio(long id) {
         String sql = "SELECT p.id, p.descricao, p.preco, pr.receita_id " +
-                     "FROM produtos p " +
-                     "JOIN cardapio_produto cp ON p.id = cp.produto_id " +
-                     "JOIN produto_receita pr ON p.id = pr.produto_id " +
-                     "WHERE cp.cardapio_id = ?";
+                    "FROM produtos p " +
+                    "JOIN cardapio_produto cp ON p.id = cp.produto_id " +
+                    "JOIN produto_receita pr ON p.id = pr.produto_id " +
+                    "WHERE cp.cardapio_id = ?";
         List<Produto> produtos = this.jdbcTemplate.query(
             sql,
             ps -> ps.setLong(1, id),
@@ -48,9 +48,9 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
     @Override
     public Produto recuperaProdutoPorid(long id) {
         String sql = "SELECT p.id, p.descricao, p.preco, pr.receita_id " +
-                     "FROM produtos p " +
-                     "JOIN produto_receita pr ON p.id = pr.produto_id " +
-                     "WHERE p.id = ?";
+                    "FROM produtos p " +
+                    "JOIN produto_receita pr ON p.id = pr.produto_id " +
+                    "WHERE p.id = ?";
         List<Produto> produtos = this.jdbcTemplate.query(
             sql,
             ps -> ps.setLong(1, id),
@@ -64,6 +64,17 @@ public class ProdutosRepositoryJDBC implements ProdutosRepository {
             }
         );
         return produtos.isEmpty() ? null : produtos.getFirst();        
+    }
+
+    /* UC6: Altera no banco de dados o produto informado para indisponível, para que ele não possa ser 
+    pedido enquanto faltarem ingredientes no estoque */
+
+    @Override
+    public void marcaIndisponivel(long id) {
+        jdbcTemplate.update(
+            "UPDATE produtos SET disponivel = false WHERE id = ?",
+            id // Substitui o ? pelo ID do produto
+        );
     }
     
 }
