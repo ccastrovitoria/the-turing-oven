@@ -50,6 +50,17 @@ public class EstoqueService {
         }
     }
 
+    // UC8: Devolve ao estoque as porções que o pedido tinha usado, quando ele é cancelado
+    public void devolveEstoque(List<ItemPedido> itens) {
+        Map<Long, Integer> porcoesUsadas = calculaPorcoesNecessarias(itens);
+
+        for (Map.Entry<Long, Integer> entrada : porcoesUsadas.entrySet()) {
+            long idIngrediente = entrada.getKey();
+            int novaQuantidade = quantidadeDisponivel(idIngrediente) + entrada.getValue();
+            estoqueRepository.atualizaQuantidade(idIngrediente, novaQuantidade);
+        }
+    }
+
     /* Soma quantas porções de cada ingrediente o pedido inteiro precisa
     Exemplo: 2 calabresas + 1 margherita → disco de pizza: 3, calabresa: 2, oregano: 1 ... */
 
