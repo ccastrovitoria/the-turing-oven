@@ -1,0 +1,134 @@
+package com.turingoven.Dominio.Servicos;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.turingoven.Dominio.Dados.ClientesRepository;
+import com.turingoven.Dominio.Dados.PedidosRepository;
+import com.turingoven.Dominio.Dados.ProdutosRepository;
+import com.turingoven.Dominio.Entidades.Cliente;
+import com.turingoven.Dominio.Entidades.ItemPedido;
+import com.turingoven.Dominio.Entidades.Pedido;
+import com.turingoven.Dominio.Entidades.Produto;
+
+/* UC6: NEW — Verifica a consistência do pedido (cliente e produtos existem), confere o estoque com o EstoqueService 
+e calcula os valores com o ImpostoService, salvando no banco apenas os pedidos aprovados */
+
+@Service // Informa ao Spring que essa classe representa um serviço e deve ser gerenciada por ele
+public class PedidoService {
+    private ClientesRepository clientesRepository;
+    private ProdutosRepository produtosRepository;
+    private PedidosRepository pedidosRepository;
+    private EstoqueService estoqueService;
+    private ImpostoService impostoService;
+
+    @Autowired
+    public PedidoService(ClientesRepository clientesRepository, ProdutosRepository produtosRepository,
+            PedidosRepository pedidosRepository, EstoqueService estoqueService, ImpostoService impostoService) {
+        this.clientesRepository = clientesRepository;
+        this.produtosRepository = produtosRepository;
+        this.pedidosRepository = pedidosRepository;
+        this.estoqueService = estoqueService;
+        this.impostoService = impostoService;
+    }
+
+    /* Monta um pedido com status NOVO a partir do CPF do cliente, do endereço de entrega e da quantidade 
+    de cada produto (ID do produto → quantidade), se o endereço não for informado usa o do cadastro */
+
+    public Pedido criaPedido(String cpfCliente, String enderecoEntrega, Map<Long, Integer> quantidades) {
+        Cliente cliente = recuperaCliente(cpfCliente);
+        List<ItemPedido> itens = montaItens(quantidades);
+
+        String endereco = enderecoEntrega;
+        if (endereco == null || endereco.isBlank()) {
+            endereco = cliente.getEndereco();
+        }
+
+        return new Pedido(0, cliente, endereco, LocalDateTime.now(), null, itens,
+            Pedido.Status.NOVO, 0, 0, 0, 0); // ID 0 e valores 0 porque ainda não foram gerados nem calculados
+    }
+
+    /* Retorna os produtos que não podem ser atendidos por falta de ingredientes, se a lista voltar vazia 
+    o pedido foi aprovado, teve os valores calculados e foi salvo */
+
+    @Transactional // Se algo falhar no meio, o desconto do estoque e o pedido salvo são desfeitos juntos
+    public List<Produto> aprovaPedido(Pedido pedido) {
+        List<Produto> semEstoque = estoqueService.verificaItensSemEstoque(pedido.getItens());
+
+        if (!semEstoque.isEmpty()) {
+            marcaIndisponiveis(semEstoque);
+            return semEstoque; // Pedido negado, continua NOVO e não é salvo
+        }
+
+        estoqueService.baixaEstoque(pedido.getItens());
+        calculaValores(pedido);
+        pedido.setStatus(Pedido.Status.APROVADO);
+        pedidosRepository.salva(pedido); // Salva e preenche o número do pedido
+        return semEstoque; // Lista vazia, pedido aprovado
+    }
+
+    // Busca o cliente pelo CPF e gera erro se ele não estiver cadastrado
+    private Cliente recuperaCliente(String cpf) {
+        Cliente cliente = clientesRepository.recuperaPorCpf(cpf);
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não encontrado: " + cpf);
+        }
+        return cliente;
+    }
+
+    // Transforma cada ID de produto e quantidade em um ItemPedido, conferindo se o produto existe e a quantidade é válida
+    private List<ItemPedido> montaItens(Map<Long, Integer> quantidades) {
+        if (quantidades == null || quantidades.isEmpty()) {
+            throw new IllegalArgumentException("O pedido precisa ter pelo menos um item");
+        }
+
+        List<ItemPedido> itens = new ArrayList<>();
+        for (Map.Entry<Long, Integer> entrada : quantidades.entrySet()) {
+            long idProduto = entrada.getKey();
+            int quantidade = entrada.getValue();
+
+            Produto produto = produtosRepository.recuperaProdutoPorid(idProduto);
+            if (produto == null) {
+                throw new IllegalArgumentException("Produto não encontrado: " + idProduto);
+            }
+            if (quantidade <= 0) {
+                throw new IllegalArgumentException("Quantidade inválida para o produto: " + idProduto);
+            }
+            itens.add(new ItemPedido(produto, quantidade));
+        }
+        return itens;
+    }
+
+    // Marca no banco cada produto sem estoque como indisponível
+    private void marcaIndisponiveis(List<Produto> produtos) {
+        for (Produto produto : produtos) {
+            produtosRepository.marcaIndisponivel(produto.getId());
+        }
+    }
+
+    /* Calcula os valores do pedido conforme o enunciado: soma dos itens, menos o desconto, mais o imposto
+    O desconto fica 0 até integrarmos o PoliticasDescontoService da UC3 e UC4 */
+
+    private void calculaValores(Pedido pedido) {
+        double valor = somaItens(pedido.getItens());
+        double desconto = 0;
+        double impostos = impostoService.calculaImposto(valor); // O imposto é sobre a soma dos itens
+        double valorCobrado = valor - desconto + impostos;
+        pedido.defineValores(valor, desconto, impostos, valorCobrado);
+    }
+
+    // Soma preço x quantidade de cada item (valores em centavos)
+    private double somaItens(List<ItemPedido> itens) {
+        double soma = 0;
+        for (ItemPedido item : itens) {
+            soma += item.getItem().getPreco() * item.getQuantidade();
+        }
+        return soma;
+    }
+}
