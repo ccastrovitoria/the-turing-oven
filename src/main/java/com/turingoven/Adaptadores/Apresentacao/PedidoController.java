@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PedidoPresenter;
 import com.turingoven.Adaptadores.Apresentacao.Presenters.StatusPedidoPresenter;
+import com.turingoven.Adaptadores.Apresentacao.Presenters.PagamentoPresenter;
+import com.turingoven.Aplicacao.PagarPedidoUC;
 import com.turingoven.Aplicacao.CancelarPedidoUC;
 import com.turingoven.Aplicacao.SolicitarStatusPedidoUC;
 import com.turingoven.Aplicacao.SubmeterPedidoUC;
@@ -23,6 +25,7 @@ import com.turingoven.Aplicacao.Requests.SubmeterPedidoRequest;
 import com.turingoven.Aplicacao.Responses.StatusPedidoResponse;
 import com.turingoven.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.turingoven.Dominio.Entidades.Pedido;
+
 
 /* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado 
 (UC7, UC8 e UC9 vão adicionar novos endpoints aqui) */
@@ -33,18 +36,21 @@ public class PedidoController {
     private final SubmeterPedidoUC submeterPedidoUC;
     private final SolicitarStatusPedidoUC solicitarStatusPedidoUC;
     private final CancelarPedidoUC cancelarPedidoUC;
+    private final PagarPedidoUC pagarPedidoUC;
 
     /* UC7: Adicionados o SolicitarStatusPedidoUC e o endpoint GET /pedido/{numero}/status
     UC8: Adicionados o CancelarPedidoUC, o endpoint PUT /pedido/{numero}/cancelar e o tratamento de IllegalStateException
+    UC9: Adicionados o PagarPedidoUC e o endpoint PUT /pedido/{numero}/pagar
 
     PedidoController(SubmeterPedidoUC submeterPedidoUC) → substituido → 
-    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC) */
+    PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC) */
 
     public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC,
-            CancelarPedidoUC cancelarPedidoUC) {
+            CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC) {
         this.submeterPedidoUC = submeterPedidoUC;
         this.solicitarStatusPedidoUC = solicitarStatusPedidoUC;
         this.cancelarPedidoUC = cancelarPedidoUC;
+        this.pagarPedidoUC = pagarPedidoUC;
     }
 
     /* @PostMapping indica que, quando alguém fizer uma requisição POST para /pedido, este método será executado
@@ -75,6 +81,17 @@ public class PedidoController {
     public StatusPedidoPresenter cancelarPedido(@PathVariable("numero") long numero) {
         StatusPedidoResponse response = cancelarPedidoUC.run(numero);
         return new StatusPedidoPresenter(response.numero(), response.status().name());
+    }
+
+    /* @PutMapping("/{numero}/pagar") indica que, quando alguém fizer uma requisição PUT para 
+    /pedido/{numero}/pagar, este método será executado */
+
+    @PutMapping("/{numero}/pagar")
+    @CrossOrigin("*")
+    public PagamentoPresenter pagarPedido(@PathVariable("numero") long numero) {
+        StatusPedidoResponse response = pagarPedidoUC.run(numero);
+        String mensagem = "Pagamento confirmado, o pedido número " + response.numero() + " foi enviado para a cozinha";
+        return new PagamentoPresenter(response.numero(), response.status().name(), mensagem);
     }
 
     // Transforma o resultado do caso de uso no formato que será devolvido em JSON
