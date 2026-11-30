@@ -1,6 +1,4 @@
-
 package com.turingoven.Aplicacao.Requests;
 
-// Representa os dados enviados pelo administrador
-// para definir a política de desconto atual.
+// UC4: NEW — Transporta o código da política de desconto que o administrador escolheu como atual
 public record DefinirPoliticaDescontoRequest(String codigo) {}

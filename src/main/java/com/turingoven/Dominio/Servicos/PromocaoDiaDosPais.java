@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.turingoven.Dominio.Entidades.Pedido;
 
-// UC3: CLASSE NOVA — Política de desconto para o Dia dos Pais
+// UC3: NEW — Política de desconto para o Dia dos Pais
 @Component
 public class PromocaoDiaDosPais implements PoliticaDesconto {
 

@@ -37,6 +37,15 @@ public class PedidoService {
     PedidoService(..., EstoqueService estoqueService, ImpostoService impostoService) → substituido → 
     PedidoService(..., EstoqueService estoqueService, ImpostoService impostoService, IPagamentoService pagamentoService, ICozinhaService cozinhaService) */
 
+    /* UC3 e UC4: Adicionado o politicasDescontoService no construtor e o calculaValores passou a usar a política
+    de desconto atual, com a quantidade de pedidos do cliente nos últimos 20 dias
+
+    PedidoService(..., IPagamentoService pagamentoService, ICozinhaService cozinhaService) → substituido →
+    PedidoService(..., IPagamentoService pagamentoService, ICozinhaService cozinhaService, PoliticasDescontoService politicasDescontoService)
+
+    double desconto = 0; → substituido →
+    double desconto = politicasDescontoService.obterPoliticaAtual().calcularDesconto(pedido, quantidadePedidosUltimos20Dias); */
+
     @Autowired
     public PedidoService(ClientesRepository clientesRepository, ProdutosRepository produtosRepository,
             PedidosRepository pedidosRepository, EstoqueService estoqueService, ImpostoService impostoService,

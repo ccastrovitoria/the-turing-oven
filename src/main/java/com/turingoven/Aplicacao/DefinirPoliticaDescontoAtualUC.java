@@ -6,7 +6,7 @@ import com.turingoven.Aplicacao.Requests.DefinirPoliticaDescontoRequest;
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
 import com.turingoven.Dominio.Servicos.PoliticasDescontoService;
 
-// UC4: CLASSE NOVA — Define a política de desconto atual
+// UC4: NEW — Define a política de desconto atual
 @Component
 public class DefinirPoliticaDescontoAtualUC {
 
