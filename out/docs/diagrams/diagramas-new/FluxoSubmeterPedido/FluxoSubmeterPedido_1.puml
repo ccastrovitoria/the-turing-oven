@@ -1,0 +1,48 @@
+@startuml "Fluxo UC6 - Submeter pedido para aprovação"
+' UC6: NEW — Caminho de um pedido pelas camadas da Arquitetura Limpa, do Controller até o banco de dados
+
+actor Cliente
+box "Adaptadores" #EEF5FF
+    participant PedidoController
+end box
+box "Aplicacao" #F3EEFF
+    participant SubmeterPedidoUC
+end box
+box "Dominio" #EEFFF3
+    participant PedidoService
+    participant EstoqueService
+    participant PoliticasDescontoService
+    participant ImpostoService
+    participant "PedidosRepository\n(interface)" as PedidosRepository
+end box
+box "Adaptadores" #EEF5FF
+    participant PedidosRepositoryJPA
+end box
+database H2
+
+Cliente -> PedidoController : POST /pedido\n(token + itens + endereço)
+PedidoController -> SubmeterPedidoUC : run(cpf do token, request)
+SubmeterPedidoUC -> SubmeterPedidoUC : soma itens repetidos
+SubmeterPedidoUC -> PedidoService : criaPedido(cpf, endereço, quantidades)
+PedidoService --> SubmeterPedidoUC : pedido NOVO
+SubmeterPedidoUC -> PedidoService : aprovaPedido(pedido)
+PedidoService -> EstoqueService : verificaItensSemEstoque(itens)
+
+alt falta ingrediente
+    EstoqueService --> PedidoService : produtos sem estoque
+    PedidoService -> PedidosRepository : produtos marcados como indisponíveis
+    PedidoService --> SubmeterPedidoUC : pedido negado (não é salvo)
+else tem estoque
+    EstoqueService --> PedidoService : lista vazia
+    PedidoService -> EstoqueService : baixaEstoque(itens)
+    PedidoService -> PoliticasDescontoService : desconto da política atual
+    PedidoService -> ImpostoService : calculaImposto(valor)
+    PedidoService -> PedidosRepository : salva(pedido APROVADO)
+    PedidosRepository -> PedidosRepositoryJPA : implementação
+    PedidosRepositoryJPA -> H2 : INSERT pedidos, itensPedido\ne historicoStatus
+    PedidoService --> SubmeterPedidoUC : pedido aprovado com número e valores
+end
+
+SubmeterPedidoUC --> PedidoController : SubmeterPedidoResponse
+PedidoController --> Cliente : JSON (PedidoPresenter)
+@enduml

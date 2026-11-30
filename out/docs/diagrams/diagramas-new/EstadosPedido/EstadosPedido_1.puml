@@ -1,0 +1,18 @@
+@startuml "Estados do pedido"
+' UC9: NEW — Status pelos quais um pedido passa, com o caso de uso ou serviço responsável por cada mudança
+' Toda mudança é registrada na tabela historicoStatus com a data e hora
+!pragma layout smetana
+
+[*] --> NOVO : UC6 cliente submete o pedido
+NOVO --> [*] : UC6 falta ingrediente\n(pedido negado, não é salvo)
+NOVO --> APROVADO : UC6 estoque ok\n(valores calculados)
+APROVADO --> CANCELADO : UC8 cliente cancela\n(ingredientes voltam ao estoque)
+APROVADO --> PAGO : UC9 pagamento aprovado
+PAGO --> AGUARDANDO : CozinhaService\n(fila da cozinha)
+AGUARDANDO --> PREPARACAO : CozinhaService
+PREPARACAO --> PRONTO : CozinhaService\n(20 segundos)
+PRONTO --> TRANSPORTE : EntregaService\n(15 segundos até o entregador)
+TRANSPORTE --> ENTREGUE : EntregaService\n(20 segundos)
+CANCELADO --> [*]
+ENTREGUE --> [*] : UC10 consulta os entregues por período
+@enduml

@@ -1,0 +1,57 @@
+@startuml "Persistência com JPA"
+' JPA: NEW — Como a interface do domínio é implementada com JPA, usando os pedidos como exemplo
+' O mesmo padrão se repete para estoque, ingredientes, receitas, produtos, cardápios e clientes
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+
+package Dominio {
+    package Dados {
+        interface PedidosRepository {
+            + salva(pedido)
+            + recuperaPorId(id)
+            + atualizaStatus(id, status)
+            + registraPagamento(id, dataHora)
+            + contaPedidosDesde(cpf, inicio)
+            + recuperaEntreguesEntre(cpf, inicio, fim)
+        }
+    }
+    package Servicos {
+        class PedidoService
+    }
+}
+
+package Adaptadores.Dados {
+    class PedidosRepositoryJPA
+    interface PedidoJPA_ItfRep {
+        + contaDesde(cpf, inicio, cancelado)
+        + buscaEntreguesEntre(cpf, entregue, inicio, fim)
+    }
+    interface HistoricoStatusJPA_ItfRep
+    class PedidoJPA <<Entity>> {
+        tabela pedidos
+        + paraDominio()
+    }
+    class ItemPedidoJPA <<Embeddable>> {
+        tabela itensPedido
+    }
+    class HistoricoStatusJPA <<Entity>> {
+        tabela historicoStatus
+    }
+    class ClienteJPA <<Entity>> {
+        tabela clientes
+    }
+    class ProdutoJPA <<Entity>> {
+        tabela produtos
+    }
+}
+
+PedidoService --> PedidosRepository : usa só a interface
+PedidosRepositoryJPA ..|> PedidosRepository : implementa
+PedidosRepositoryJPA --> PedidoJPA_ItfRep
+PedidosRepositoryJPA --> HistoricoStatusJPA_ItfRep
+PedidoJPA_ItfRep ..> PedidoJPA : lê e grava
+HistoricoStatusJPA_ItfRep ..> HistoricoStatusJPA : lê e grava
+PedidoJPA *-- "1..*" ItemPedidoJPA : @ElementCollection
+PedidoJPA --> ClienteJPA : @ManyToOne
+ItemPedidoJPA --> ProdutoJPA : @ManyToOne
+@enduml
