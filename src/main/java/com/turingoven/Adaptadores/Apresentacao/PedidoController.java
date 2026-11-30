@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -31,6 +32,7 @@ import com.turingoven.Aplicacao.Requests.SubmeterPedidoRequest;
 import com.turingoven.Aplicacao.Responses.StatusPedidoResponse;
 import com.turingoven.Aplicacao.Responses.SubmeterPedidoResponse;
 import com.turingoven.Dominio.Entidades.Pedido;
+import com.turingoven.Dominio.Entidades.Usuario;
 
 
 /* UC6: NEW — Recebe as requisições HTTP relacionadas aos pedidos e encaminha ao caso de uso apropriado 
@@ -54,6 +56,13 @@ public class PedidoController {
     PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC, CancelarPedidoUC cancelarPedidoUC, 
     PagarPedidoUC pagarPedidoUC, ListarPedidosEntreguesUC listarPedidosEntreguesUC) */
 
+    /* UC12: Todos os endpoints passaram a receber o cliente que entrou no sistema, guardado na requisição pelo 
+    AutenticacaoInterceptor, e usam o CPF dele, adicionado o tratamento de SecurityException (pedido de outro cliente)
+
+    submeterPedido(@RequestBody SubmeterPedidoRequest request) → substituido → 
+    submeterPedido(@RequestBody SubmeterPedidoRequest request, @RequestAttribute(...) Usuario usuario)
+    listarEntregues(@RequestParam("cpf") String cpf, ...) → substituido → listarEntregues(@RequestAttribute(...) Usuario usuario, ...) */
+
     public PedidoController(SubmeterPedidoUC submeterPedidoUC, SolicitarStatusPedidoUC solicitarStatusPedidoUC,
             CancelarPedidoUC cancelarPedidoUC, PagarPedidoUC pagarPedidoUC,
             ListarPedidosEntreguesUC listarPedidosEntreguesUC) {
@@ -69,8 +78,9 @@ public class PedidoController {
 
     @PostMapping
     @CrossOrigin("*") // Permite que qualquer origem (domínio) faça requisições para este endpoint
-    public PedidoPresenter submeterPedido(@RequestBody SubmeterPedidoRequest request) { // @RequestBody transforma o JSON recebido em um SubmeterPedidoRequest
-        SubmeterPedidoResponse response = submeterPedidoUC.run(request);
+    public PedidoPresenter submeterPedido(@RequestBody SubmeterPedidoRequest request, // @RequestBody transforma o JSON recebido em um SubmeterPedidoRequest
+            @RequestAttribute(AutenticacaoInterceptor.ATRIBUTO_USUARIO) Usuario usuario) { // @RequestAttribute pega o usuário guardado pelo AutenticacaoInterceptor
+        SubmeterPedidoResponse response = submeterPedidoUC.run(usuario.cpf(), request);
         return montaPresenter(response);
     }
 
@@ -79,8 +89,9 @@ public class PedidoController {
 
     @GetMapping("/{numero}/status")
     @CrossOrigin("*")
-    public StatusPedidoPresenter solicitarStatus(@PathVariable("numero") long numero) { // PathVariable pega o número informado na URL
-        StatusPedidoResponse response = solicitarStatusPedidoUC.run(numero);
+    public StatusPedidoPresenter solicitarStatus(@PathVariable("numero") long numero, // PathVariable pega o número informado na URL
+            @RequestAttribute(AutenticacaoInterceptor.ATRIBUTO_USUARIO) Usuario usuario) {
+        StatusPedidoResponse response = solicitarStatusPedidoUC.run(numero, usuario.cpf());
         return new StatusPedidoPresenter(response.numero(), response.status().name());
     }
 
@@ -89,8 +100,9 @@ public class PedidoController {
 
     @PutMapping("/{numero}/cancelar")
     @CrossOrigin("*")
-    public StatusPedidoPresenter cancelarPedido(@PathVariable("numero") long numero) {
-        StatusPedidoResponse response = cancelarPedidoUC.run(numero);
+    public StatusPedidoPresenter cancelarPedido(@PathVariable("numero") long numero,
+            @RequestAttribute(AutenticacaoInterceptor.ATRIBUTO_USUARIO) Usuario usuario) {
+        StatusPedidoResponse response = cancelarPedidoUC.run(numero, usuario.cpf());
         return new StatusPedidoPresenter(response.numero(), response.status().name());
     }
 
@@ -99,23 +111,24 @@ public class PedidoController {
 
     @PutMapping("/{numero}/pagar")
     @CrossOrigin("*")
-    public PagamentoPresenter pagarPedido(@PathVariable("numero") long numero) {
-        StatusPedidoResponse response = pagarPedidoUC.run(numero);
+    public PagamentoPresenter pagarPedido(@PathVariable("numero") long numero,
+            @RequestAttribute(AutenticacaoInterceptor.ATRIBUTO_USUARIO) Usuario usuario) {
+        StatusPedidoResponse response = pagarPedidoUC.run(numero, usuario.cpf());
         String mensagem = "Pagamento confirmado, o pedido número " + response.numero() + " foi enviado para a cozinha";
         return new PagamentoPresenter(response.numero(), response.status().name(), mensagem);
     }
 
     /* @GetMapping("/entregues") indica que, quando alguém fizer uma requisição GET para 
-    /pedido/entregues?cpf=...&inicio=AAAA-MM-DD&fim=AAAA-MM-DD, este método será executado 
-    (o cpf é temporário até a autenticação da UC12) */
+    /pedido/entregues?inicio=AAAA-MM-DD&fim=AAAA-MM-DD, este método será executado 
+    (o CPF vem do cliente que entrou no sistema) */
 
     @GetMapping("/entregues")
     @CrossOrigin("*")
     public List<PedidoEntreguePresenter> listarEntregues(
-            @RequestParam("cpf") String cpf,
+            @RequestAttribute(AutenticacaoInterceptor.ATRIBUTO_USUARIO) Usuario usuario,
             @RequestParam("inicio") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio, // Converte "2026-11-29" em data
             @RequestParam("fim") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
-        PedidosEntreguesResponse response = listarPedidosEntreguesUC.run(cpf, inicio, fim);
+        PedidosEntreguesResponse response = listarPedidosEntreguesUC.run(usuario.cpf(), inicio, fim);
         return response.pedidos().stream()
             .map(pedido -> new PedidoEntreguePresenter(
                 pedido.getId(),
@@ -154,6 +167,13 @@ public class PedidoController {
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String trataErroDoPedido(RuntimeException erro) {
+        return erro.getMessage();
+    }
+
+    // Quando o pedido é de outro cliente, devolve o erro 403 (proibido) com a mensagem
+    @ExceptionHandler(SecurityException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public String trataPedidoDeOutroCliente(SecurityException erro) {
         return erro.getMessage();
     }
 }

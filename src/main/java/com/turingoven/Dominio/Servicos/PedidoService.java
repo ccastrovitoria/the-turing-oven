@@ -105,12 +105,27 @@ public class PedidoService {
         return pedido;
     }
 
+    /* UC12: Adicionado recuperaPedidoDoCliente, que só devolve o pedido se ele for do cliente que entrou no sistema,
+    e o cancelaPedido e o pagaPedido passaram a usá-lo, assim ninguém consulta, cancela ou paga o pedido de outra pessoa
+
+    cancelaPedido(long numero) → substituido → cancelaPedido(long numero, String cpfCliente)
+    pagaPedido(long numero) → substituido → pagaPedido(long numero, String cpfCliente)
+    recuperaPedido(numero) → substituido → recuperaPedidoDoCliente(numero, cpfCliente) */
+
+    public Pedido recuperaPedidoDoCliente(long numero, String cpfCliente) {
+        Pedido pedido = recuperaPedido(numero);
+        if (!pedido.getCliente().getCpf().equals(cpfCliente)) {
+            throw new SecurityException("O pedido " + numero + " não pertence ao cliente que entrou no sistema");
+        }
+        return pedido;
+    }
+
     /* UC8: Cancela um pedido aprovado e ainda não pago, devolvendo os ingredientes ao estoque
     Pedidos com qualquer outro status não podem ser cancelados */
 
     @Transactional // A devolução do estoque e a mudança de status acontecem juntas ou nenhuma acontece
-    public Pedido cancelaPedido(long numero) {
-        Pedido pedido = recuperaPedido(numero);
+    public Pedido cancelaPedido(long numero, String cpfCliente) {
+        Pedido pedido = recuperaPedidoDoCliente(numero, cpfCliente);
 
         if (pedido.getStatus() != Pedido.Status.APROVADO) {
             throw new IllegalStateException(
@@ -127,8 +142,8 @@ public class PedidoService {
     /* Paga um pedido aprovado: confirma o pagamento, registra a data e hora, muda o status para PAGO e envia 
     o pedido para a fila da cozinha (a partir daqui ele não pode mais ser cancelado) */
 
-    public Pedido pagaPedido(long numero) {
-        Pedido pedido = recuperaPedido(numero);
+    public Pedido pagaPedido(long numero, String cpfCliente) {
+        Pedido pedido = recuperaPedidoDoCliente(numero, cpfCliente);
 
         if (pedido.getStatus() != Pedido.Status.APROVADO) {
             throw new IllegalStateException(

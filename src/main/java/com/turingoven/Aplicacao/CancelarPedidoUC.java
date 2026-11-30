@@ -19,9 +19,13 @@ public class CancelarPedidoUC {
         this.pedidoService = pedidoService;
     }
 
-    // Executa a UC8: cancela o pedido e devolve o número e o status CANCELADO
-    public StatusPedidoResponse run(long numero) {
-        Pedido pedido = pedidoService.cancelaPedido(numero);
+    /* Executa a UC8: cancela o pedido e devolve o número e o status CANCELADO
+    UC12: Só cancela se o pedido for do cliente que entrou no sistema
+
+    run(long numero) → substituido → run(long numero, String cpfCliente) */
+
+    public StatusPedidoResponse run(long numero, String cpfCliente) {
+        Pedido pedido = pedidoService.cancelaPedido(numero, cpfCliente);
         return new StatusPedidoResponse(pedido.getId(), pedido.getStatus());
     }
 }

@@ -19,9 +19,13 @@ public class PagarPedidoUC {
         this.pedidoService = pedidoService;
     }
 
-    // Executa a UC9: paga o pedido e devolve o número e o status atual
-    public StatusPedidoResponse run(long numero) {
-        Pedido pedido = pedidoService.pagaPedido(numero);
+    /* Executa a UC9: paga o pedido e devolve o número e o status atual
+    UC12: Só paga se o pedido for do cliente que entrou no sistema
+
+    run(long numero) → substituido → run(long numero, String cpfCliente) */
+
+    public StatusPedidoResponse run(long numero, String cpfCliente) {
+        Pedido pedido = pedidoService.pagaPedido(numero, cpfCliente);
         return new StatusPedidoResponse(pedido.getId(), pedido.getStatus());
     }
 }
