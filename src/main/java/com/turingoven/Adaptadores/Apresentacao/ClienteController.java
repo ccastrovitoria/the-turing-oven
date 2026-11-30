@@ -18,8 +18,7 @@ import com.turingoven.Aplicacao.Responses.CadastroClienteResponse;
 import com.turingoven.Aplicacao.Responses.EntrarSistemaResponse;
 import com.turingoven.Dominio.Entidades.Cliente;
 
-/* UC11: NEW — Recebe as requisições HTTP relacionadas aos clientes e encaminha ao caso de uso apropriado 
-(a UC12 vai adicionar o endpoint de entrar no sistema aqui) */
+// UC11: NEW — Recebe as requisições HTTP relacionadas aos clientes e encaminha ao caso de uso apropriado
 
 @RestController
 @RequestMapping("/cliente")

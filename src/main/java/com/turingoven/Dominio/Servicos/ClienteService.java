@@ -7,9 +7,8 @@ import org.springframework.stereotype.Service;
 import com.turingoven.Dominio.Dados.ClientesRepository;
 import com.turingoven.Dominio.Entidades.Cliente;
 
-
 /* UC11: NEW — Confere os dados do cadastro, impede CPF ou e-mail repetidos e criptografa a senha 
-antes de pedir ao ClientesRepository para salvar o cliente (a UC12 vai usar esta classe para conferir a senha)
+antes de pedir ao ClientesRepository para salvar o cliente
 UC12: Adicionado autenticaCliente, que confere o e-mail e a senha de quem quer entrar no sistema */
 
 @Service // Informa ao Spring que essa classe representa um serviço e deve ser gerenciada por ele
@@ -54,7 +53,7 @@ public class ClienteService {
         return cliente;
     }
 
-        /* Confere se o e-mail existe e se a senha bate com a criptografada guardada no banco, 
+    /* Confere se o e-mail existe e se a senha bate com a criptografada guardada no banco, 
     a mensagem de erro é a mesma nos dois casos para não revelar quais e-mails estão cadastrados */
 
     public Cliente autenticaCliente(String email, String senha) {

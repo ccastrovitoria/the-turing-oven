@@ -39,7 +39,7 @@ public class ClientesRepositoryJDBC implements ClientesRepository {
         return clientes.isEmpty() ? null : clientes.getFirst(); // Retorna null se nenhum cliente tiver esse CPF
     }
 
-        /* UC11: Adicionados recuperaPorEmail e cadastra, exigidos pela interface ClientesRepository */
+    /* UC11: Adicionados recuperaPorEmail e cadastra, exigidos pela interface ClientesRepository */
 
     // Busca o cliente pelo e-mail e transforma a linha do banco em um objeto Cliente (a senha não é lida)
     @Override
@@ -74,7 +74,7 @@ public class ClientesRepositoryJDBC implements ClientesRepository {
         );
     }
 
-        // UC12: Adicionado recuperaSenhaPorEmail, exigido pela interface ClientesRepository
+    // UC12: Adicionado recuperaSenhaPorEmail, exigido pela interface ClientesRepository
 
     // Busca só a coluna senha do cliente com esse e-mail
     @Override

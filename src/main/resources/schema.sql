@@ -113,5 +113,3 @@ create table if not exists historicoStatus (
   data_hora timestamp not null,
   foreign key (pedido_id) references pedidos(id)
 );
-
-
