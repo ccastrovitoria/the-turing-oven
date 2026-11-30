@@ -13,6 +13,12 @@ spring:
     console:
       enabled: true
       path: /h2
+  jpa:
+    hibernate:
+      ddl-auto: none   # JPA: as tabelas continuam sendo criadas pelo schema.sql, o Hibernate não cria nem altera tabelas
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl   # JPA: usa os nomes das tabelas exatamente como estão (ex. itensEstoque)
+    show-sql: true     # JPA: mostra no terminal o SQL que o Hibernate gera
 logging:
   level:
     org:

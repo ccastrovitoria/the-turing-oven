@@ -36,9 +36,11 @@
 			<artifactId>spring-security-crypto</artifactId>
 		</dependency>
 
+		<!-- JPA: Substitui o spring-boot-starter-jdbc, o JPA usa o JDBC por baixo dos panos, 
+			então o JdbcTemplate continua disponível durante a migração -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-jdbc</artifactId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
