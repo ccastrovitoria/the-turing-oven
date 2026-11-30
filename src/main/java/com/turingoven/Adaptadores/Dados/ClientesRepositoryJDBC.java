@@ -38,4 +38,39 @@ public class ClientesRepositoryJDBC implements ClientesRepository {
         );
         return clientes.isEmpty() ? null : clientes.getFirst(); // Retorna null se nenhum cliente tiver esse CPF
     }
+
+        /* UC11: Adicionados recuperaPorEmail e cadastra, exigidos pela interface ClientesRepository */
+
+    // Busca o cliente pelo e-mail e transforma a linha do banco em um objeto Cliente (a senha não é lida)
+    @Override
+    public Cliente recuperaPorEmail(String email) {
+        String sql = "SELECT cpf, nome, celular, endereco, email FROM clientes WHERE email = ?";
+        List<Cliente> clientes = this.jdbcTemplate.query(
+            sql,
+            ps -> ps.setString(1, email), // Substitui o ? pelo e-mail informado
+            (rs, rowNum) -> new Cliente(
+                rs.getString("cpf"),
+                rs.getString("nome"),
+                rs.getString("celular"),
+                rs.getString("endereco"),
+                rs.getString("email")
+            )
+        );
+        return clientes.isEmpty() ? null : clientes.getFirst(); // Retorna null se nenhum cliente tiver esse e-mail
+    }
+
+    // Insere uma nova linha na tabela clientes, cada ? é substituído pelo valor na mesma ordem
+    @Override
+    public void cadastra(Cliente cliente, String senhaCriptografada) {
+        String sql = "INSERT INTO clientes (cpf, nome, celular, endereco, email, senha) VALUES (?, ?, ?, ?, ?, ?)";
+        this.jdbcTemplate.update(
+            sql,
+            cliente.getCpf(),
+            cliente.getNome(),
+            cliente.getCelular(),
+            cliente.getEndereco(),
+            cliente.getEmail(),
+            senhaCriptografada
+        );
+    }
 }
