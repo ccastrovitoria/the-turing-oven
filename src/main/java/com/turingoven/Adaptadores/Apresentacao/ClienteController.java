@@ -11,8 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.ClientePresenter;
 import com.turingoven.Aplicacao.CadastrarClienteUC;
+import com.turingoven.Aplicacao.EntrarSistemaUC;
 import com.turingoven.Aplicacao.Requests.CadastrarClienteRequest;
+import com.turingoven.Aplicacao.Requests.EntrarSistemaRequest;
 import com.turingoven.Aplicacao.Responses.CadastroClienteResponse;
+import com.turingoven.Aplicacao.Responses.EntrarSistemaResponse;
 import com.turingoven.Dominio.Entidades.Cliente;
 
 /* UC11: NEW — Recebe as requisições HTTP relacionadas aos clientes e encaminha ao caso de uso apropriado 
@@ -22,9 +25,16 @@ import com.turingoven.Dominio.Entidades.Cliente;
 @RequestMapping("/cliente")
 public class ClienteController {
     private final CadastrarClienteUC cadastrarClienteUC;
+    private final EntrarSistemaUC entrarSistemaUC;
 
-    public ClienteController(CadastrarClienteUC cadastrarClienteUC) {
+    /* UC12: Adicionados o EntrarSistemaUC, o endpoint POST /cliente/entrar e o tratamento de SecurityException
+
+    ClienteController(CadastrarClienteUC cadastrarClienteUC) → substituido → 
+    ClienteController(CadastrarClienteUC cadastrarClienteUC, EntrarSistemaUC entrarSistemaUC) */
+
+    public ClienteController(CadastrarClienteUC cadastrarClienteUC, EntrarSistemaUC entrarSistemaUC) {
         this.cadastrarClienteUC = cadastrarClienteUC;
+        this.entrarSistemaUC = entrarSistemaUC;
     }
 
     /* @PostMapping indica que, quando alguém fizer uma requisição POST para /cliente, este método será executado 
@@ -35,8 +45,28 @@ public class ClienteController {
     @ResponseStatus(HttpStatus.CREATED)
     public ClientePresenter cadastrarCliente(@RequestBody CadastrarClienteRequest request) { // @RequestBody transforma o JSON recebido em um CadastrarClienteRequest
         CadastroClienteResponse response = cadastrarClienteUC.run(request);
-        Cliente cliente = response.cliente();
-        return new ClientePresenter(cliente.getCpf(), cliente.getNome(), cliente.getCelular(), cliente.getEndereco(), cliente.getEmail());
+        return montaPresenter(response.cliente());
+    }
+
+    /* @PostMapping("/entrar") indica que, quando alguém fizer uma requisição POST para /cliente/entrar, 
+    este método será executado (POST para a senha ir no corpo da requisição e não na URL) */
+
+    @PostMapping("/entrar")
+    @CrossOrigin("*")
+    public ClientePresenter entrarSistema(@RequestBody EntrarSistemaRequest request) { // @RequestBody transforma o JSON recebido em um EntrarSistemaRequest
+        EntrarSistemaResponse response = entrarSistemaUC.run(request);
+        return montaPresenter(response.cliente());
+    }
+
+    // Transforma o Cliente no formato que será devolvido em JSON (a senha nunca é devolvida)
+    private ClientePresenter montaPresenter(Cliente cliente) {
+        return new ClientePresenter(
+            cliente.getCpf(),
+            cliente.getNome(),
+            cliente.getCelular(),
+            cliente.getEndereco(),
+            cliente.getEmail()
+        );
     }
 
     /* Quando o ClienteService gera um IllegalArgumentException (campo faltando ou inválido) ou um 
@@ -45,6 +75,13 @@ public class ClienteController {
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public String trataErroDoCadastro(RuntimeException erro) {
+        return erro.getMessage();
+    }
+
+    // Quando o e-mail ou a senha estão errados, devolve o erro 401 (não autorizado) com a mensagem
+    @ExceptionHandler(SecurityException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public String trataErroDeAutenticacao(SecurityException erro) {
         return erro.getMessage();
     }
 }

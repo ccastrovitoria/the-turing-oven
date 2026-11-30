@@ -73,4 +73,18 @@ public class ClientesRepositoryJDBC implements ClientesRepository {
             senhaCriptografada
         );
     }
+
+        // UC12: Adicionado recuperaSenhaPorEmail, exigido pela interface ClientesRepository
+
+    // Busca só a coluna senha do cliente com esse e-mail
+    @Override
+    public String recuperaSenhaPorEmail(String email) {
+        String sql = "SELECT senha FROM clientes WHERE email = ?";
+        List<String> senhas = this.jdbcTemplate.query(
+            sql,
+            ps -> ps.setString(1, email), // Substitui o ? pelo e-mail informado
+            (rs, rowNum) -> rs.getString("senha") // Cada linha vira só o texto da senha criptografada
+        );
+        return senhas.isEmpty() ? null : senhas.getFirst(); // Retorna null se nenhum cliente tiver esse e-mail
+    }
 }
