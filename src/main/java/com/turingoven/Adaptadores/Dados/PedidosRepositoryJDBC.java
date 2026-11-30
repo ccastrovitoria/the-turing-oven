@@ -130,11 +130,11 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         );
     }
 
-        // Conta os pedidos do cliente criados nos últimos 20 dias
+    // UC3: Conta os pedidos do cliente criados desde a data informada, sem os cancelados, usado pela DescontoFidelidade
     @Override
     public int contaPedidosDesde(String cpfCliente, LocalDateTime inicio) {
         return jdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",
+            "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ? AND status <> 'CANCELADO'",
             Integer.class,
             cpfCliente,
             Timestamp.valueOf(inicio)

@@ -5,18 +5,21 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.springframework.stereotype.Service;
 
+/* UC3 e UC4: NEW — Guarda todas as políticas de desconto disponíveis (UC3) e qual delas é a atual (UC4),
+a política atual pode ser trocada sem reiniciar a aplicação e é usada pelo PedidoService no cálculo dos pedidos */
+
 @Service
 public class PoliticasDescontoService {
 
-    // Lista com todas as estratégias de desconto disponíveis
+    // Lista com todas as políticas de desconto disponíveis
     private final List<PoliticaDesconto> politicas;
 
-    // Armazena a política selecionada atualmente
+    // Guarda a política selecionada atualmente
     private final AtomicReference<PoliticaDesconto> politicaAtual;
 
     public PoliticasDescontoService(List<PoliticaDesconto> politicas) {
 
-        // O Spring injeta todas as classes que implementam a interface PoliticaDesconto
+        // O Spring entrega todas as classes que implementam a interface PoliticaDesconto
         this.politicas = List.copyOf(politicas);
 
         if (this.politicas.isEmpty()) {
@@ -25,16 +28,16 @@ public class PoliticasDescontoService {
             );
         }
 
-        // Define a primeira política cadastrada como padrão inicial
-        this.politicaAtual = new AtomicReference<>(this.politicas.get(0));
+        // Define a DescontoFidelidade como política inicial, sem depender da ordem da lista
+        this.politicaAtual = new AtomicReference<>(buscarPorCodigo("Fidelidade"));
     }
 
-    // Retorna todas as políticas disponíveis (UC3)
+    // Retorna todas as políticas disponíveis
     public List<PoliticaDesconto> listarPoliticasDisponiveis() {
         return politicas;
     }
 
-    // Localiza uma política pelo seu código
+    // Localiza uma política pelo seu código e gera erro se ela não existir
     public PoliticaDesconto buscarPorCodigo(String codigo) {
 
         return politicas.stream()
@@ -45,7 +48,7 @@ public class PoliticasDescontoService {
             ));
     }
 
-    // Altera a política atual (UC4)
+    // Altera a política atual
     public PoliticaDesconto definirPoliticaAtual(String codigo) {
 
         PoliticaDesconto politica = buscarPorCodigo(codigo);
@@ -54,7 +57,7 @@ public class PoliticasDescontoService {
         return politica;
     }
 
-    // Permite consultar qual política está selecionada atualmente
+    // Retorna a política selecionada atualmente
     public PoliticaDesconto obterPoliticaAtual() {
         return politicaAtual.get();
     }
