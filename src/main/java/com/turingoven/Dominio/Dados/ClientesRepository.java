@@ -18,4 +18,9 @@ public interface ClientesRepository {
 
     // Salva um cliente novo com a senha já criptografada
     void cadastra(Cliente cliente, String senhaCriptografada);
+
+        // UC12: Adicionado recuperaSenhaPorEmail, usado para conferir a senha na hora de entrar no sistema
+
+    // Retorna a senha criptografada do cliente com esse e-mail (ou null se não existir)
+    String recuperaSenhaPorEmail(String email);
 }
