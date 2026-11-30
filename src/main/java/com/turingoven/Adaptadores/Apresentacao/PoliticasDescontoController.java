@@ -1,4 +1,3 @@
-
 package com.turingoven.Adaptadores.Apresentacao;
 
 import java.util.List;
@@ -13,31 +12,31 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.PoliticaDescontoPresenter;
-import com.turingoven.Aplicacao.DefinirPoliticaDescontoCorrenteUC;
+import com.turingoven.Aplicacao.DefinirPoliticaDescontoAtualUC;
 import com.turingoven.Aplicacao.RecuperaListaPoliticasDescontoUC;
+import com.turingoven.Aplicacao.RecuperarPoliticaDescontoAtualUC;
 import com.turingoven.Aplicacao.Requests.DefinirPoliticaDescontoRequest;
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
-import com.turingoven.Dominio.Servicos.PoliticasDescontoService;
 
 @RestController
 @RequestMapping("/politicas-desconto")
 public class PoliticasDescontoController {
 
     private final RecuperaListaPoliticasDescontoUC recuperaListaPoliticasDescontoUC;
-    private final DefinirPoliticaDescontoCorrenteUC definirPoliticaDescontoCorrenteUC;
-    private final PoliticasDescontoService politicasDescontoService;
+    private final DefinirPoliticaDescontoAtualUC definirPoliticaDescontoAtualUC;
+    private final RecuperarPoliticaDescontoAtualUC recuperarPoliticaDescontoAtualUC;
 
     public PoliticasDescontoController(
         RecuperaListaPoliticasDescontoUC recuperaListaPoliticasDescontoUC,
-        DefinirPoliticaDescontoCorrenteUC definirPoliticaDescontoCorrenteUC,
-        PoliticasDescontoService politicasDescontoService
+        DefinirPoliticaDescontoAtualUC definirPoliticaDescontoAtualUC,
+        RecuperarPoliticaDescontoAtualUC recuperarPoliticaDescontoAtualUC
     ) {
         this.recuperaListaPoliticasDescontoUC = recuperaListaPoliticasDescontoUC;
-        this.definirPoliticaDescontoCorrenteUC = definirPoliticaDescontoCorrenteUC;
-        this.politicasDescontoService = politicasDescontoService;
+        this.definirPoliticaDescontoAtualUC = definirPoliticaDescontoAtualUC;
+        this.recuperarPoliticaDescontoAtualUC = recuperarPoliticaDescontoAtualUC;
     }
 
-    // UC3: retorna a lista de políticas de desconto disponíveis.
+    // UC3: retorna a lista de políticas de desconto disponíveis
     @GetMapping("/lista")
     @CrossOrigin("*")
     public List<PoliticaDescontoPresenter> recuperaListaPoliticasDesconto() {
@@ -50,19 +49,17 @@ public class PoliticasDescontoController {
             .toList();
     }
 
-    // UC4: define a política de desconto corrente.
-    @PutMapping("/corrente")
+    // UC4: define a política de desconto atual
+    @PutMapping("/atual")
     @CrossOrigin("*")
-    public PoliticaDescontoPresenter definirPoliticaCorrente(
+    public PoliticaDescontoPresenter definirPoliticaAtual(
         @RequestBody DefinirPoliticaDescontoRequest request
     ) {
 
         try {
-            // Executa o caso de uso e recebe a política selecionada.
             PoliticaDesconto politica =
-                definirPoliticaDescontoCorrenteUC.run(request);
+                definirPoliticaDescontoAtualUC.run(request);
 
-            // Converte o objeto de domínio para o Presenter da API.
             return new PoliticaDescontoPresenter(
                 politica.codigo(),
                 politica.descricao()
@@ -70,7 +67,6 @@ public class PoliticasDescontoController {
 
         } catch (IllegalArgumentException exception) {
 
-            // Código inexistente: responde com HTTP 400 (Bad Request).
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
                 exception.getMessage()
@@ -78,13 +74,13 @@ public class PoliticasDescontoController {
         }
     }
 
-    // Permite consultar qual política está selecionada atualmente.
-    @GetMapping("/corrente")
+    // UC4: recupera a política de desconto atual
+    @GetMapping("/atual")
     @CrossOrigin("*")
-    public PoliticaDescontoPresenter obterPoliticaCorrente() {
+    public PoliticaDescontoPresenter obterPoliticaAtual() {
 
         PoliticaDesconto politica =
-            politicasDescontoService.obterPoliticaCorrente();
+            recuperarPoliticaDescontoAtualUC.run();
 
         return new PoliticaDescontoPresenter(
             politica.codigo(),

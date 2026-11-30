@@ -1,4 +1,3 @@
-
 package com.turingoven.Aplicacao;
 
 import org.springframework.stereotype.Component;
@@ -7,26 +6,20 @@ import com.turingoven.Aplicacao.Requests.DefinirPoliticaDescontoRequest;
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
 import com.turingoven.Dominio.Servicos.PoliticasDescontoService;
 
+// UC4: CLASSE NOVA — Define a política de desconto atual
 @Component
-public class DefinirPoliticaDescontoCorrenteUC {
+public class DefinirPoliticaDescontoAtualUC {
 
-    // Serviço de domínio responsável pelas políticas de desconto.
     private final PoliticasDescontoService politicasDescontoService;
 
-    // O Spring injeta o serviço necessário para executar o caso de uso.
-    public DefinirPoliticaDescontoCorrenteUC(
+    public DefinirPoliticaDescontoAtualUC(
         PoliticasDescontoService politicasDescontoService
     ) {
         this.politicasDescontoService = politicasDescontoService;
     }
 
-    // Executa o caso de uso: define a política de desconto corrente.
+    // Executa o caso de uso e define a política de desconto atual
     public PoliticaDesconto run(DefinirPoliticaDescontoRequest request) {
-
-        // Delega ao serviço a validação do código e a atualização
-        // da política corrente.
-        return politicasDescontoService.definirPoliticaCorrente(
-            request.codigo()
-        );
+        return politicasDescontoService.definirPoliticaAtual(request.codigo());
     }
 }
