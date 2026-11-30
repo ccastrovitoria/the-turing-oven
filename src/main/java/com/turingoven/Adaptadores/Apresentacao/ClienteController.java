@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.turingoven.Adaptadores.Apresentacao.Presenters.ClientePresenter;
+import com.turingoven.Adaptadores.Apresentacao.Presenters.EntrarSistemaPresenter;
 import com.turingoven.Aplicacao.CadastrarClienteUC;
 import com.turingoven.Aplicacao.EntrarSistemaUC;
 import com.turingoven.Aplicacao.Requests.CadastrarClienteRequest;
@@ -26,10 +27,13 @@ public class ClienteController {
     private final CadastrarClienteUC cadastrarClienteUC;
     private final EntrarSistemaUC entrarSistemaUC;
 
-    /* UC12: Adicionados o EntrarSistemaUC, o endpoint POST /cliente/entrar e o tratamento de SecurityException
+    /* UC12: Adicionados o EntrarSistemaUC, o endpoint POST /cliente/entrar e o tratamento de SecurityException,
+    o entrarSistema devolve o token que o cliente ou o administrador envia nas próximas requisições
 
     ClienteController(CadastrarClienteUC cadastrarClienteUC) → substituido → 
-    ClienteController(CadastrarClienteUC cadastrarClienteUC, EntrarSistemaUC entrarSistemaUC) */
+    ClienteController(CadastrarClienteUC cadastrarClienteUC, EntrarSistemaUC entrarSistemaUC)
+
+    ClientePresenter entrarSistema(...) → substituido → EntrarSistemaPresenter entrarSistema(...) */
 
     public ClienteController(CadastrarClienteUC cadastrarClienteUC, EntrarSistemaUC entrarSistemaUC) {
         this.cadastrarClienteUC = cadastrarClienteUC;
@@ -52,9 +56,13 @@ public class ClienteController {
 
     @PostMapping("/entrar")
     @CrossOrigin("*")
-    public ClientePresenter entrarSistema(@RequestBody EntrarSistemaRequest request) { // @RequestBody transforma o JSON recebido em um EntrarSistemaRequest
+    public EntrarSistemaPresenter entrarSistema(@RequestBody EntrarSistemaRequest request) { // @RequestBody transforma o JSON recebido em um EntrarSistemaRequest
         EntrarSistemaResponse response = entrarSistemaUC.run(request);
-        return montaPresenter(response.cliente());
+        return new EntrarSistemaPresenter(
+            response.token(),
+            response.usuario().email(),
+            response.usuario().perfil().name()
+        );
     }
 
     // Transforma o Cliente no formato que será devolvido em JSON (a senha nunca é devolvida)
