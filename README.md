@@ -106,6 +106,47 @@ mvnw.cmd spring-boot:run
 
 Por padrão, a aplicação é iniciada em `http://localhost:8080`.
 
+### Configurar o administrador e a autenticação
+
+O e-mail e a senha do administrador **não ficam no código nem no banco de dados**. Eles são lidos das variáveis de ambiente `ADMIN_EMAIL` e `ADMIN_SENHA` ao iniciar a aplicação. Se elas não forem definidas, ninguém consegue entrar como administrador.
+
+**macOS / Linux**
+
+```bash
+export ADMIN_EMAIL="admin@exemplo.com"
+export ADMIN_SENHA="troque-esta-senha"
+./mvnw spring-boot:run
+```
+
+**Windows**
+
+```cmd
+set ADMIN_EMAIL=admin@exemplo.com
+set ADMIN_SENHA=troque-esta-senha
+mvnw.cmd spring-boot:run
+```
+
+Cuidados:
+
+- Não grave a senha real em arquivos do repositório (`application.yaml`, `data.sql`, código ou commits)
+- Use uma senha diferente em cada máquina onde o sistema for executado
+- As senhas dos clientes são guardadas criptografadas com BCrypt
+
+Como usar:
+
+1. Entre no sistema com `POST /cliente/entrar` enviando `{ "email": "...", "senha": "..." }`. A resposta traz um `token` e o `perfil` (`CLIENTE` ou `ADMINISTRADOR`)
+2. Envie o token nas próximas requisições, no cabeçalho `Authorization: Bearer <token>`
+3. Os tokens ficam guardados na memória: ao reiniciar a aplicação, é preciso entrar de novo
+
+| Endereços | Quem pode acessar |
+|---|---|
+| `GET /`, `POST /cliente` (UC11), `POST /cliente/entrar` (UC12), console `/h2` | Qualquer pessoa |
+| `GET /cardapio/lista` (UC1), `PUT /cardapio/{id}/atual` (UC2), `/politicas-desconto/...` (UC3 e UC4), `/estoque/...` | Somente `ADMINISTRADOR` |
+| `GET /cardapio` (UC5) | Qualquer usuário que entrou no sistema |
+| `/pedido/...` (UC6 a UC10) | Somente `CLIENTE`, e só os próprios pedidos |
+
+Sem token ou com token inválido, a resposta é **401**. Com o perfil errado, ou ao tentar acessar o pedido de outro cliente, a resposta é **403**.
+
 ### Executar os testes
 
 **macOS / Linux**
