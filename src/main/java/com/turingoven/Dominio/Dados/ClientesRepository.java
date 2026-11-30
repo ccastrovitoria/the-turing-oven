@@ -9,4 +9,13 @@ public interface ClientesRepository {
 
     // Retorna o cliente que possui o CPF informado
     Cliente recuperaPorCpf(String cpf);
+
+        /* UC11: Adicionados recuperaPorEmail (para não deixar dois clientes com o mesmo e-mail) 
+    e cadastra (para salvar um cliente novo junto com a senha já criptografada) */
+
+    // Retorna o cliente que possui o e-mail informado
+    Cliente recuperaPorEmail(String email);
+
+    // Salva um cliente novo com a senha já criptografada
+    void cadastra(Cliente cliente, String senhaCriptografada);
 }

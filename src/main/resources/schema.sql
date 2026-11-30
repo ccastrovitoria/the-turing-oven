@@ -1,11 +1,14 @@
 
 -- Tabela de Clientes
+-- UC11: email passou a ser único (é o usuário de login) e foi adicionada a coluna senha (guarda a senha criptografada)
+-- A senha pode ficar vazia só para os clientes de exemplo do data.sql, quem se cadastra pela UC11 sempre tem senha
 create table if not exists clientes(
   cpf varchar(15) not null primary key,
   nome varchar(100) not null,
   celular varchar(20) not null,
   endereco varchar(255) not null,
-  email varchar(255) not null
+  email varchar(255) not null unique,
+  senha varchar(100)
 );
 
 -- Tabela de Ingredientes
@@ -110,3 +113,5 @@ create table if not exists historicoStatus (
   data_hora timestamp not null,
   foreign key (pedido_id) references pedidos(id)
 );
+
+
