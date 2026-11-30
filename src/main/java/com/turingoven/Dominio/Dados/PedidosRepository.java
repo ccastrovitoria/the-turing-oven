@@ -21,7 +21,7 @@ public interface PedidosRepository {
      // UC9: Grava a data e hora em que o pedido foi pago
     void registraPagamento(long id, LocalDateTime dataHoraPagamento);
 
-    // Conta os pedidos do cliente criados desde a data informada
+    // UC3: Conta os pedidos do cliente criados desde a data informada, sem contar os cancelados
     int contaPedidosDesde(String cpfCliente, LocalDateTime inicio);
 
     // UC10: Retorna os pedidos do cliente que ficaram ENTREGUE entre as duas datas e horas informadas
