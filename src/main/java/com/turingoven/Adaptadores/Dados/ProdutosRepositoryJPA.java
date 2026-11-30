@@ -55,7 +55,6 @@ public class ProdutosRepositoryJPA implements ProdutosRepository {
     }
 
     // Busca o produto, muda a disponibilidade e salva de volta no banco (não faz nada se ele não existir)
-    @Transactional // A leitura e a gravação acontecem juntas
     private void alteraDisponibilidade(long id, boolean disponivel) {
         produtos.findById(id).ifPresent(produto -> {
             produto.setDisponivel(disponivel);
