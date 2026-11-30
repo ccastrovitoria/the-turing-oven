@@ -30,6 +30,7 @@ public class PedidoService {
     private ImpostoService impostoService;
     private IPagamentoService pagamentoService;
     private ICozinhaService cozinhaService;
+    private PoliticasDescontoService politicasDescontoService;
 
     /* UC9: Adicionados o pagamentoService e o cozinhaService no construtor e o método pagaPedido
 
@@ -39,7 +40,8 @@ public class PedidoService {
     @Autowired
     public PedidoService(ClientesRepository clientesRepository, ProdutosRepository produtosRepository,
             PedidosRepository pedidosRepository, EstoqueService estoqueService, ImpostoService impostoService,
-            IPagamentoService pagamentoService, ICozinhaService cozinhaService) {
+            IPagamentoService pagamentoService, ICozinhaService cozinhaService,
+            PoliticasDescontoService politicasDescontoService) {
         this.clientesRepository = clientesRepository;
         this.produtosRepository = produtosRepository;
         this.pedidosRepository = pedidosRepository;
@@ -47,6 +49,7 @@ public class PedidoService {
         this.impostoService = impostoService;
         this.pagamentoService = pagamentoService;
         this.cozinhaService = cozinhaService;
+        this.politicasDescontoService = politicasDescontoService;
     }
 
     /* Monta um pedido com status NOVO a partir do CPF do cliente, do endereço de entrega e da quantidade 
@@ -188,12 +191,16 @@ public class PedidoService {
         }
     }
 
-    /* Calcula os valores do pedido conforme o enunciado: soma dos itens, menos o desconto, mais o imposto
-    O desconto fica 0 até integrarmos o PoliticasDescontoService da UC3 e UC4 */
+    /* Calcula os valores do pedido conforme o enunciado: soma dos itens, menos o desconto, mais o imposto */
 
     private void calculaValores(Pedido pedido) {
         double valor = somaItens(pedido.getItens());
-        double desconto = 0;
+        int quantidadePedidosUltimos20Dias = pedidosRepository.contaPedidosDesde(
+            pedido.getCliente().getCpf(),
+            LocalDateTime.now().minusDays(20)
+        );
+        double desconto = politicasDescontoService.obterPoliticaAtual()
+            .calcularDesconto(pedido, quantidadePedidosUltimos20Dias);
         double impostos = impostoService.calculaImposto(valor); // O imposto é sobre a soma dos itens
         double valorCobrado = valor - desconto + impostos;
         pedido.defineValores(valor, desconto, impostos, valorCobrado);

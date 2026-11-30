@@ -130,7 +130,18 @@ public class PedidosRepositoryJDBC implements PedidosRepository {
         );
     }
 
-        /* UC10: Busca no histórico os pedidos do cliente que mudaram para ENTREGUE dentro do período e monta 
+        // Conta os pedidos do cliente criados nos últimos 20 dias
+    @Override
+    public int contaPedidosDesde(String cpfCliente, LocalDateTime inicio) {
+        return jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM pedidos WHERE cliente_cpf = ? AND data_hora_criacao >= ?",
+            Integer.class,
+            cpfCliente,
+            Timestamp.valueOf(inicio)
+        );
+    }
+
+    /* UC10: Busca no histórico os pedidos do cliente que mudaram para ENTREGUE dentro do período e monta 
     cada pedido completo com recuperaPorId */
 
     @Override
