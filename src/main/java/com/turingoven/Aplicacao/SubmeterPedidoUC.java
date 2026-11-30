@@ -25,11 +25,16 @@ public class SubmeterPedidoUC {
         this.pedidoService = pedidoService;
     }
 
-    // Executa a UC6: cria o pedido NOVO, tenta aprovar e devolve o pedido junto com os itens sem estoque
-    public SubmeterPedidoResponse run(SubmeterPedidoRequest request) {
+    /* Executa a UC6: cria o pedido NOVO, tenta aprovar e devolve o pedido junto com os itens sem estoque
+    UC12: O CPF passou a vir do cliente que entrou no sistema, e não mais do corpo da requisição
+
+    run(SubmeterPedidoRequest request) → substituido → run(String cpfCliente, SubmeterPedidoRequest request)
+    request.cpfCliente() → substituido → cpfCliente */
+
+    public SubmeterPedidoResponse run(String cpfCliente, SubmeterPedidoRequest request) {
         Map<Long, Integer> quantidades = somaQuantidades(request.itens());
 
-        Pedido pedido = pedidoService.criaPedido(request.cpfCliente(), request.enderecoEntrega(), quantidades);
+        Pedido pedido = pedidoService.criaPedido(cpfCliente, request.enderecoEntrega(), quantidades);
         List<Produto> itensIndisponiveis = pedidoService.aprovaPedido(pedido);
 
         return new SubmeterPedidoResponse(pedido, itensIndisponiveis);

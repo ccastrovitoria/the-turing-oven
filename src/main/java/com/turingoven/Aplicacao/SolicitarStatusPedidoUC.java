@@ -19,9 +19,14 @@ public class SolicitarStatusPedidoUC {
         this.pedidoService = pedidoService;
     }
 
-    // Executa a UC7: busca o pedido e devolve o número e o status
-    public StatusPedidoResponse run(long numero) {
-        Pedido pedido = pedidoService.recuperaPedido(numero);
+    /* Executa a UC7: busca o pedido e devolve o número e o status
+    UC12: Só devolve o pedido se ele for do cliente que entrou no sistema
+
+    run(long numero) → substituido → run(long numero, String cpfCliente)
+    pedidoService.recuperaPedido(numero) → substituido → pedidoService.recuperaPedidoDoCliente(numero, cpfCliente) */
+
+    public StatusPedidoResponse run(long numero, String cpfCliente) {
+        Pedido pedido = pedidoService.recuperaPedidoDoCliente(numero, cpfCliente);
         return new StatusPedidoResponse(pedido.getId(), pedido.getStatus());
     }
 }
