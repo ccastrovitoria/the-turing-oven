@@ -4,6 +4,6 @@ import java.util.List;
 
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
 
-// Organiza a lista de políticas de desconto que será devolvida pelo caso de uso.
+// UC3: NEW — Transporta a lista de políticas de desconto disponíveis para o Controller
 public record PoliticasDescontoResponse(List<PoliticaDesconto> politicas) {
 }

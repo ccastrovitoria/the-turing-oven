@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
 import com.turingoven.Dominio.Servicos.PoliticasDescontoService;
 
-// UC4: CLASSE NOVA — Recupera a política de desconto atual
+// UC4: NEW — Recupera a política de desconto atual
 @Component
 public class RecuperarPoliticaDescontoAtualUC {
 

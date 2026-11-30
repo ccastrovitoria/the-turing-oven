@@ -18,6 +18,9 @@ import com.turingoven.Aplicacao.RecuperarPoliticaDescontoAtualUC;
 import com.turingoven.Aplicacao.Requests.DefinirPoliticaDescontoRequest;
 import com.turingoven.Dominio.Servicos.PoliticaDesconto;
 
+/* UC3 e UC4: NEW — Recebe as requisições de políticas de desconto e chama os casos de uso:
+RecuperaListaPoliticasDescontoUC (UC3), DefinirPoliticaDescontoAtualUC e RecuperarPoliticaDescontoAtualUC (UC4) */
+
 @RestController
 @RequestMapping("/politicas-desconto")
 public class PoliticasDescontoController {
@@ -36,7 +39,7 @@ public class PoliticasDescontoController {
         this.recuperarPoliticaDescontoAtualUC = recuperarPoliticaDescontoAtualUC;
     }
 
-    // UC3: retorna a lista de políticas de desconto disponíveis
+    // Retorna a lista de políticas de desconto disponíveis
     @GetMapping("/lista")
     @CrossOrigin("*")
     public List<PoliticaDescontoPresenter> recuperaListaPoliticasDesconto() {
@@ -49,7 +52,7 @@ public class PoliticasDescontoController {
             .toList();
     }
 
-    // UC4: define a política de desconto atual
+    // Define a política de desconto atual
     @PutMapping("/atual")
     @CrossOrigin("*")
     public PoliticaDescontoPresenter definirPoliticaAtual(
@@ -74,7 +77,7 @@ public class PoliticasDescontoController {
         }
     }
 
-    // UC4: recupera a política de desconto atual
+    // Recupera a política de desconto atual
     @GetMapping("/atual")
     @CrossOrigin("*")
     public PoliticaDescontoPresenter obterPoliticaAtual() {

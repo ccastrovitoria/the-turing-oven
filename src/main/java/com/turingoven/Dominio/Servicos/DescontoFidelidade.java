@@ -1,11 +1,11 @@
-
 package com.turingoven.Dominio.Servicos;
 
 import org.springframework.stereotype.Component;
 
 import com.turingoven.Dominio.Entidades.Pedido;
 
-@Component // Informa ao Spring que essa classe representa um componente e deve ser gerenciada por ele.
+// UC3: NEW — Política de desconto de 7% para clientes com mais de 3 pedidos nos últimos 20 dias
+@Component // Informa ao Spring que essa classe representa um componente e deve ser gerenciada por ele
 public class DescontoFidelidade implements PoliticaDesconto {
 
     private static final int LIMITE_PEDIDOS = 3;
